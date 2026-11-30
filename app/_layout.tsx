@@ -17,8 +17,8 @@ export default function RootLayout() {
         <View style={styles.missingContainer}>
           <Text style={styles.missingTitle}>MedTrack Setup Required</Text>
           <Text style={styles.missingBody}>
-            Add your EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY and Firebase keys to a local .env file
-            (see .env.example), then restart Expo.
+            Add your EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY to a local .env file (see .env.example),
+            then restart Expo.
           </Text>
         </View>
       </SafeAreaProvider>

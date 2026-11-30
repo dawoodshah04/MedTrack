@@ -44,7 +44,7 @@ export default function TodayScreen() {
     try {
       await seedSampleMedicines();
     } catch (err: any) {
-      Alert.alert('Could not load sample medicines', err?.message || 'Please check Firebase setup.');
+      Alert.alert('Could not load sample medicines', err?.message || 'Please try again.');
     } finally {
       setSeeding(false);
     }

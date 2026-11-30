@@ -1,7 +1,7 @@
 import { Share } from 'react-native';
 import { formatFriendlyDate, getDateKey, MEAL_LABELS, TIME_SLOTS } from '@/constants/theme';
 import { DoseLog, Medicine } from '@/types/medicine';
-import { makeDoseLogId } from './firestore';
+import { makeDoseLogId } from './storage';
 
 export function buildCaregiverReportText(
   patientName: string,

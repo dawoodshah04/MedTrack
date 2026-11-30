@@ -13,10 +13,10 @@ Elderly parents and patients managing multiple daily prescriptions (blood pressu
 
 ## Our Solution
 
-**MedTrack** is an elderly-friendly Android app built with **Expo (React Native + TypeScript)**, **Clerk Authentication**, and **Firebase Firestore** that focuses on one clean, reliable daily workflow:
+**MedTrack** is an elderly-friendly Android app built with **Expo (React Native + TypeScript)**, **Clerk Authentication**, **On-Device Encrypted Storage**, and **100% Local Android Notifications** that focuses on one clean, reliable daily workflow:
 
 1. **Elderly-Friendly Daily Schedule (`Today`):** Large high-contrast cards grouped by **Morning (8:00 AM)**, **Afternoon (2:00 PM)**, **Evening (6:00 PM)**, and **Night (10:00 PM)** with meal instructions (*Before / After / With Meal*) and big 1-tap **Mark as Taken / Undo** buttons.
-2. **Real Android Local Reminders (`Medicines`):** Automatically schedules daily repeating Android notifications via `expo-notifications`, plus a **"Test Reminder Now"** button that fires a real notification in 2 seconds for instant verification.
+2. **Real Android Local Reminders (`Medicines`):** Automatically schedules daily repeating on-device Android notifications via `expo-notifications` (works completely offline — no push server needed), plus a **"Test Reminder Now"** button that fires a real notification in 2 seconds for instant verification.
 3. **Automatic Refill Tracking:** Every time a dose is marked as taken, remaining tablet inventory automatically decrements and surfaces **Low-Stock Refill Alerts**.
 4. **1-Tap Caregiver Report (`Caregiver`):** Generates a clean WhatsApp/SMS-ready daily adherence summary + 7-day adherence bar chart so family caregivers stay updated effortlessly.
 
@@ -26,8 +26,8 @@ Elderly parents and patients managing multiple daily prescriptions (blood pressu
 
 - **Mobile Framework:** Expo SDK 52, React Native, TypeScript, Expo Router
 - **Authentication:** Clerk (`@clerk/clerk-expo` + `expo-secure-store`)
-- **Cloud Database:** Firebase Firestore (`users/{clerkUserId}/medicines` & `users/{clerkUserId}/doseLogs`)
-- **Local Notifications:** `expo-notifications` (Android high-priority notification channel)
+- **On-Device Storage:** Local encrypted storage via `expo-secure-store` (scoped per signed-in user, offline-first)
+- **Local Notifications:** `expo-notifications` (Android high-priority notification channel — 100% on-device)
 - **Distribution:** Standalone Android APK via EAS Build
 
 ---
@@ -56,11 +56,10 @@ MedTrack/
 ├── constants/
 │   └── theme.ts               # Accessible color palette, time slots & date helpers
 ├── context/
-│   └── MedTrackContext.tsx    # Real-time Firestore state + reminder sync
+│   └── MedTrackContext.tsx    # Local state, persistence & automatic reminder sync
 ├── lib/
-│   ├── firebase.ts            # Firebase app & Firestore initialization
-│   ├── firestore.ts           # Firestore CRUD & atomic pill inventory updates
-│   ├── notifications.ts       # expo-notifications scheduling & instant test trigger
+│   ├── storage.ts             # On-device persistent storage for medicines & dose logs
+│   ├── notifications.ts       # expo-notifications local scheduling & instant test trigger
 │   ├── sampleData.ts          # Realistic sample medicines for quick demos
 │   ├── shareReport.ts         # WhatsApp/SMS caregiver summary generator
 │   └── tokenCache.ts          # Expo SecureStore cache for Clerk tokens
@@ -81,7 +80,7 @@ MedTrack/
    - **Demo Password:** `MedTrackDemo123!`
 3. **Explore the Core Flow:**
    - If the account is empty, tap **"Load Sample Medicines"** on the `Today` tab.
-   - Tap **"Mark as Taken"** on any medicine and watch the daily progress bar & remaining tablet count update in real time.
+   - Tap **"Mark as Taken"** on any medicine and watch the daily progress bar & remaining tablet count update immediately.
    - Open the **`Medicines`** tab and tap **"Test Reminder Now"** to receive a real Android notification in 2 seconds.
    - Open the **`Caregiver`** tab and tap **"Share Caregiver Summary"** to generate a WhatsApp/SMS report.
 
@@ -101,7 +100,7 @@ MedTrack/
    ```
 
 3. **Configure environment variables:**
-   Copy `.env.example` to `.env` and fill in your Clerk and Firebase keys (`.env` is gitignored):
+   Copy `.env.example` to `.env` and fill in your Clerk publishable key (`.env` is gitignored):
    ```bash
    cp .env.example .env
    ```
@@ -111,9 +110,9 @@ MedTrack/
    npx expo start
    ```
 
-5. **Build Android APK with EAS:**
+5. **Build Android APK with EAS (no global install required):**
    ```bash
-   npm install -g eas-cli
-   eas login
-   eas build --platform android --profile preview
+   npx -y eas-cli@latest login
+   npx -y eas-cli@latest env:push preview --path .env
+   npx -y eas-cli@latest build --platform android --profile preview
    ```
