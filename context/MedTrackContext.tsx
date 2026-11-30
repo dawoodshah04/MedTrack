@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useUser } from '@clerk/clerk-expo';
 import * as Haptics from 'expo-haptics';
 import { getDateKey, getPastDateKeys } from '@/constants/theme';
@@ -34,6 +34,16 @@ interface MedTrackContextValue {
 }
 
 const MedTrackContext = createContext<MedTrackContextValue | null>(null);
+
+// Only fields that affect reminder content/timing (ignores e.g. remainingCount).
+function reminderSignature(list: Medicine[]): string {
+  return JSON.stringify(
+    list
+      .filter((m) => m.active)
+      .map((m) => [m.name, m.dosage, m.mealInstruction, [...m.slots].sort()])
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+  );
+}
 
 export function MedTrackProvider({ children }: { children: React.ReactNode }) {
   const { user, isSignedIn } = useUser();
@@ -138,25 +148,40 @@ export function MedTrackProvider({ children }: { children: React.ReactNode }) {
     await setDoseStatusInFirestore(user.id, todayKey, medicine, slot, next, prev);
   };
 
+  // Local reminders are scheduled on-device only (expo-notifications).
+  // They never depend on Firebase: we schedule first, then sync data.
+  const lastReminderSignature = useRef<string | null>(null);
+  const scheduleLocal = (list: Medicine[]) => {
+    lastReminderSignature.current = reminderSignature(list);
+    return rescheduleAllReminders(list).catch(() => 0);
+  };
+
+  // Automatically keep on-device reminders in sync whenever the medicine
+  // schedule changes (app start, sign-in, seeding, edits on another device).
+  useEffect(() => {
+    if (loading || !isSignedIn) return;
+    const signature = reminderSignature(medicines);
+    if (signature === lastReminderSignature.current) return;
+    lastReminderSignature.current = signature;
+    rescheduleAllReminders(medicines).catch(() => {});
+  }, [medicines, loading, isSignedIn]);
+
   const addMedicine = async (input: MedicineInput) => {
     if (!user?.id) return;
+    await scheduleLocal([...medicines, { ...input, id: 'new', createdAt: Date.now() }]);
     await addMedicineToFirestore(user.id, input);
-    const simulated = [...medicines, { ...input, id: 'new', createdAt: Date.now() }];
-    await rescheduleAllReminders(simulated).catch(() => {});
   };
 
   const updateMedicine = async (id: string, updates: Partial<MedicineInput>) => {
     if (!user?.id) return;
+    await scheduleLocal(medicines.map((m) => (m.id === id ? { ...m, ...updates } : m)));
     await updateMedicineInFirestore(user.id, id, updates);
-    const simulated = medicines.map((m) => (m.id === id ? { ...m, ...updates } : m));
-    await rescheduleAllReminders(simulated).catch(() => {});
   };
 
   const deleteMedicine = async (id: string) => {
     if (!user?.id) return;
+    await scheduleLocal(medicines.filter((m) => m.id !== id));
     await deleteMedicineFromFirestore(user.id, id);
-    const simulated = medicines.filter((m) => m.id !== id);
-    await rescheduleAllReminders(simulated).catch(() => {});
   };
 
   const seedSampleMedicines = async () => {
